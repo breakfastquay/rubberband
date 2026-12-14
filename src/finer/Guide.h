@@ -345,11 +345,20 @@ public:
             guidance.highUnlocked.f1 = segmentation.residualAbove;
         }
 
+        // Perform a phase reset if the frequency gap from percussive
+        // base up to residuals-only newly exceeds a large threshold,
+        // i.e. if we have a lot of new percussive bins. We do so only
+        // if the change persists into the next segmentation as well,
+        // in order to avoid being too influenced by very low-level
+        // fluctuations.
+
         double bigGap = 4000.0;
-        if (segmentation.residualAbove >
+        if (prevSegmentation.residualAbove <
+            prevSegmentation.percussiveAbove + bigGap &&
+            segmentation.residualAbove >
             segmentation.percussiveAbove + bigGap &&
-            prevSegmentation.residualAbove <
-            prevSegmentation.percussiveAbove + bigGap) {
+            nextSegmentation.residualAbove >
+            nextSegmentation.percussiveAbove + bigGap) {
             guidance.phaseReset.present = true;
             guidance.phaseReset.f0 = std::min(segmentation.percussiveAbove,
                                               nextSegmentation.percussiveAbove);
