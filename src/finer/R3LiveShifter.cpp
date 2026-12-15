@@ -809,9 +809,13 @@ R3LiveShifter::analyseChannel(int c, int inhop, int prevInhop, int prevOuthop)
                                classifyScale->imag.data(),
                                spec);
                     
-                v_scale(classifyScale->mag.data(),
+                // Scale readahead here, in the same way as the other
+                // scales. These are used for classification here and
+                // copied to the classify scale on the following frame
+                // (so that one doesn't need to be scaled separately).
+                v_scale(readahead.mag.data(),
                         1.0 / double(classify),
-                        classifyScale->mag.size());
+                        readahead.mag.size());
                 break;
             }
         }
