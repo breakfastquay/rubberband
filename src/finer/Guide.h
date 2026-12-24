@@ -349,7 +349,10 @@ public:
         if (segmentation.residualAbove >
             segmentation.percussiveAbove + bigGap &&
             prevSegmentation.residualAbove <
-            prevSegmentation.percussiveAbove + bigGap) {
+            prevSegmentation.percussiveAbove + bigGap &&
+            isBandActive(magnitudes,
+                         segmentation.percussiveAbove,
+                         segmentation.residualAbove)) {
             guidance.phaseReset.present = true;
             guidance.phaseReset.f0 = std::min(segmentation.percussiveAbove,
                                               nextSegmentation.percussiveAbove);
@@ -556,6 +559,28 @@ protected:
         }
 
         m_log.log(2, "Guide::updateForUnity: f0 and f1", guidance.phaseReset.f0, guidance.phaseReset.f1);
+    }
+
+    bool isBandActive(const process_t *const magnitudes,
+                      double f0, double f1) const {
+        int n = m_configuration.classificationFftSize / 2;
+        int b0 = binForFrequency(f0, m_configuration.classificationFftSize,
+                                 m_parameters.sampleRate);
+        int b1 = binForFrequency(f1, m_configuration.classificationFftSize,
+                                 m_parameters.sampleRate);
+        if (b0 < 0) b0 = 0;
+        if (b1 > n) b1 = n;
+        if (b1 < b0) return false;
+        process_t bandMax = 0.0, overallMax = 0.0;
+        for (int i = 0; i <= n; ++i) {
+            if (magnitudes[i] > overallMax) {
+                overallMax = magnitudes[i];
+            }
+            if (i >= b0 && i <= b1 && magnitudes[i] > bandMax) {
+                bandMax = magnitudes[i];
+            }
+        }
+        return (overallMax > 0.0 && bandMax > overallMax * 1.0e-4);
     }
 
     bool checkPotentialKick(const process_t *const magnitudes,
